@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Beam Me Up, Scotty!</value>
+  </data>
+  <data name="SetupRequired" xml:space="preserve">
+    <value>Initial Setup Required</value>
+  </data>
+  <data name="SignInButton" xml:space="preserve">
+    <value>Sign In &amp; Configure</value>
+  </data>
+  <data name="GetHardwareInfoButton" xml:space="preserve">
+    <value>Get Hardware Info</value>
+  </data>
+  <data name="UploadButton" xml:space="preserve">
+    <value>Upload to Intune</value>
+  </data>
+  <data name="UploadAnotherButton" xml:space="preserve">
+    <value>Upload Another Device</value>
+  </data>
+  <data name="SerialNumber" xml:space="preserve">
+    <value>Device Serial Number</value>
+  </data>
+  <data name="Manufacturer" xml:space="preserve">
+    <value>Device Manufacturer</value>
+  </data>
+  <data name="DeviceModel" xml:space="preserve">
+    <value>Device Model</value>
+  </data>
+  <data name="ProductKeyID" xml:space="preserve">
+    <value>Product Key ID</value>
+  </data>
+  <data name="HardwareHash" xml:space="preserve">
+    <value>Hardware Hash</value>
+  </data>
+  <data name="GroupTag" xml:space="preserve">
+    <value>Group Tag (optional)</value>
+  </data>
+</root>

@@ -1,0 +1,69 @@
+<Page x:Class="BeamMeUpScotty.Presentation.UploadProgressPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:utu="using:Uno.Toolkit.UI"
+      NavigationCacheMode="Disabled">
+
+  <ScrollViewer>
+    <StackPanel Spacing="16" Padding="24" MaxWidth="600" HorizontalAlignment="Center">
+
+      <TextBlock Text="Upload Status"
+                 Style="{StaticResource HeadlineSmall}" />
+
+      <!-- Progress Bar -->
+      <ProgressBar IsIndeterminate="True"
+                   Visibility="{Binding IsComplete, Converter={StaticResource TrueToCollapsed}, FallbackValue=Visible}" />
+
+      <!-- Status Message -->
+      <TextBlock Text="{Binding Status.StatusMessage}"
+                 Style="{StaticResource TitleMedium}"
+                 TextWrapping="Wrap" />
+
+      <!-- Step indicators -->
+      <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE73E;" Foreground="Green" FontSize="16" />
+          <TextBlock Text="Submitting device identity" Style="{StaticResource BodyMedium}" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="{Binding Status.CurrentStep, Converter={StaticResource StepToIcon}, ConverterParameter=Processing}"
+                    FontSize="16" />
+          <TextBlock Text="Processing import" Style="{StaticResource BodyMedium}" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="{Binding Status.CurrentStep, Converter={StaticResource StepToIcon}, ConverterParameter=Verifying}"
+                    FontSize="16" />
+          <TextBlock Text="Verifying registration" Style="{StaticResource BodyMedium}" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Error detail -->
+      <Border Background="#F8D7DA" CornerRadius="8" Padding="12"
+              Visibility="{Binding HasError, Converter={StaticResource TrueToVisible}, FallbackValue=Collapsed}">
+        <TextBlock Text="{Binding Status.ErrorDetail}" Foreground="#721C24" TextWrapping="Wrap" />
+      </Border>
+
+      <!-- Success message -->
+      <Border Background="#D4EDDA" CornerRadius="8" Padding="12"
+              Visibility="{Binding IsComplete, Converter={StaticResource TrueToVisible}, FallbackValue=Collapsed}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE73E;" Foreground="#155724" FontSize="20" />
+          <TextBlock Text="Device successfully registered!" Foreground="#155724"
+                     Style="{StaticResource TitleMedium}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <!-- Upload Another -->
+      <Button Content="Upload Another Device"
+              Command="{Binding UploadAnotherDevice}"
+              HorizontalAlignment="Stretch"
+              Style="{StaticResource FilledButtonStyle}"
+              AutomationProperties.Name="Upload Another Device"
+              MinHeight="44"
+              Visibility="{Binding IsComplete, Converter={StaticResource TrueToVisible}, FallbackValue=Collapsed}" />
+
+    </StackPanel>
+  </ScrollViewer>
+</Page>

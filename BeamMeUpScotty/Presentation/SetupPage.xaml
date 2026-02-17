@@ -1,0 +1,52 @@
+<Page x:Class="BeamMeUpScotty.Presentation.SetupPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:utu="using:Uno.Toolkit.UI"
+      xmlns:um="using:Uno.Material"
+      NavigationCacheMode="Required">
+
+  <ScrollViewer>
+    <StackPanel Spacing="16" Padding="24" MaxWidth="600" HorizontalAlignment="Center">
+
+      <TextBlock Text="Autopilot Hardware Hash Uploader"
+                 Style="{StaticResource HeadlineSmall}" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <FontIcon Glyph="&#xE713;" FontSize="24" />
+        <TextBlock Text="Initial Setup Required"
+                   Style="{StaticResource TitleMedium}"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+
+      <Border Background="{ThemeResource SurfaceVariantBrush}"
+              CornerRadius="12" Padding="16">
+        <StackPanel Spacing="8">
+          <TextBlock TextWrapping="Wrap"
+                     Text="This app needs an Azure AD app registration to upload device hashes to your Intune tenant." />
+          <TextBlock TextWrapping="Wrap"
+                     Text="Sign in with a Global Admin or Application Admin account." />
+        </StackPanel>
+      </Border>
+
+      <TextBox Header="Tenant ID (optional)"
+               PlaceholderText="e.g. contoso.onmicrosoft.com or GUID"
+               Text="{Binding TenantId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+               AutomationProperties.Name="Tenant ID" />
+
+      <Button Content="Sign In &amp; Configure"
+              Command="{Binding SignInAndConfigure}"
+              HorizontalAlignment="Stretch"
+              Style="{StaticResource FilledButtonStyle}"
+              AutomationProperties.Name="Sign In and Configure"
+              MinHeight="44" />
+
+      <ProgressBar IsIndeterminate="True"
+                   Visibility="{Binding IsWorking, Converter={StaticResource TrueToVisible}, FallbackValue=Collapsed}" />
+
+      <TextBlock Text="{Binding StatusMessage}"
+                 Style="{StaticResource LabelLarge}"
+                 Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+
+    </StackPanel>
+  </ScrollViewer>
+</Page>
