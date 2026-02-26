@@ -6,9 +6,11 @@ namespace BeamMeUpScotty.Services;
 public sealed class AudioService : IAudioService
 {
     private readonly Dictionary<string, MediaPlayer> _players = new();
+    private readonly ILogger<AudioService> _logger;
 
-    public AudioService()
+    public AudioService(ILogger<AudioService> logger)
     {
+        _logger = logger;
         try
         {
             _players["retrieve"] = CreatePlayer("ms-appx:///Assets/Audio/1.mp3");
@@ -17,7 +19,7 @@ public sealed class AudioService : IAudioService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"AudioService init failed: {ex.Message}");
+            _logger.LogWarning(ex, "AudioService init failed");
         }
     }
 
@@ -33,7 +35,7 @@ public sealed class AudioService : IAudioService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"AudioService.Play failed for '{soundKey}': {ex.Message}");
+            _logger.LogWarning(ex, "AudioService.Play failed for '{SoundKey}'", soundKey);
         }
     }
 

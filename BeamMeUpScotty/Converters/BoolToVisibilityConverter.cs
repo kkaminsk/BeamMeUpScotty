@@ -1,6 +1,7 @@
 using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
+using BeamMeUpScotty.Models;
 
 namespace BeamMeUpScotty.Converters;
 
@@ -44,19 +45,21 @@ public class StepToIconConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
     {
-        var currentStep = value as string ?? string.Empty;
-        var targetStep = parameter as string ?? string.Empty;
+        if (value is not UploadStep currentStep) return "\uE739";
+        var targetStepName = parameter as string ?? string.Empty;
 
-        // Compare step order: Submitting < Processing < Verifying < Complete
-        var steps = new[] { "Submitting", "Processing", "Verifying", "Complete" };
-        var currentIndex = Array.IndexOf(steps, currentStep);
-        var targetIndex = Array.IndexOf(steps, targetStep);
+        var targetStep = targetStepName switch
+        {
+            "Processing" => UploadStep.Processing,
+            "Verifying" => UploadStep.Verifying,
+            _ => UploadStep.Submitting
+        };
 
-        if (currentIndex > targetIndex)
-            return "\uE73E"; // Checkmark - completed
-        if (currentIndex == targetIndex)
+        if (currentStep > targetStep)
+            return "\uE73E"; // Checkmark
+        if (currentStep == targetStep)
             return "\uE768"; // In progress
-        return "\uE739"; // Not started (circle)
+        return "\uE739"; // Not started
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)

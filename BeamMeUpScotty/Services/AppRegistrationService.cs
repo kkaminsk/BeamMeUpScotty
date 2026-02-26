@@ -1,7 +1,7 @@
-using System.Text.Json;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using BeamMeUpScotty.Models;
 using Microsoft.Graph;
-using Microsoft.Graph.Applications.Item.AddPassword;
 using Microsoft.Graph.Models;
 using Microsoft.Kiota.Abstractions.Authentication;
 
@@ -12,12 +12,39 @@ public sealed class AppRegistrationService : IAppRegistrationService
     private const string GraphResourceAppId = "00000003-0000-0000-c000-000000000000";
     private const string DeviceMgmtRoleId = "78145de6-330d-4a04-be18-7f2b0a4e3362";
 
+    private readonly ILogger<AppRegistrationService> _logger;
+
+    public AppRegistrationService(ILogger<AppRegistrationService> logger)
+    {
+        _logger = logger;
+    }
+
     public async Task<AppRegistrationResult> CreateAppRegistrationAsync(
         string accessToken, string? tenantId = null, CancellationToken ct = default)
     {
         var authProvider = new BaseBearerTokenAuthenticationProvider(
             new StaticTokenProvider(accessToken));
         var client = new GraphServiceClient(authProvider);
+
+        _logger.LogInformation("Creating app registration");
+
+        // Generate self-signed certificate
+        var certExpiry = DateTimeOffset.UtcNow.AddYears(2);
+        using var rsa = RSA.Create(2048);
+        var certRequest = new CertificateRequest(
+            $"CN=BeamMeUpScotty-{Environment.MachineName}",
+            rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var cert = certRequest.CreateSelfSigned(
+            DateTimeOffset.UtcNow.AddMinutes(-5), certExpiry);
+
+        // Store certificate in CurrentUser store
+        using var store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
+        store.Open(OpenFlags.ReadWrite);
+        store.Add(cert);
+        store.Close();
+
+        var thumbprint = cert.Thumbprint;
+        _logger.LogInformation("Self-signed certificate created with thumbprint {Thumbprint}", thumbprint);
 
         // Create application
         var app = await client.Applications.PostAsync(new Microsoft.Graph.Models.Application
@@ -38,19 +65,22 @@ public sealed class AppRegistrationService : IAppRegistrationService
                         }
                     }
                 }
+            },
+            KeyCredentials = new List<KeyCredential>
+            {
+                new()
+                {
+                    DisplayName = "BeamMeUpScotty Certificate",
+                    Type = "AsymmetricX509Cert",
+                    Usage = "Verify",
+                    Key = cert.GetRawCertData(),
+                    StartDateTime = cert.NotBefore,
+                    EndDateTime = cert.NotAfter
+                }
             }
         }, cancellationToken: ct) ?? throw new InvalidOperationException("Failed to create app registration");
 
-        // Add client secret
-        var secret = await client.Applications[app.Id].AddPassword.PostAsync(
-            new AddPasswordPostRequestBody
-            {
-                PasswordCredential = new PasswordCredential
-                {
-                    DisplayName = "AutopilotUploader",
-                    EndDateTime = DateTimeOffset.UtcNow.AddYears(2)
-                }
-            }, cancellationToken: ct) ?? throw new InvalidOperationException("Failed to create client secret");
+        _logger.LogInformation("App registration created: {AppId}", app.AppId);
 
         // Create service principal
         var sp = await client.ServicePrincipals.PostAsync(new ServicePrincipal
@@ -76,6 +106,8 @@ public sealed class AppRegistrationService : IAppRegistrationService
                 AppRoleId = Guid.Parse(DeviceMgmtRoleId)
             }, cancellationToken: ct);
 
+        _logger.LogInformation("Admin consent granted");
+
         // Resolve tenant ID
         var resolvedTenantId = tenantId;
         if (string.IsNullOrEmpty(resolvedTenantId))
@@ -88,10 +120,10 @@ public sealed class AppRegistrationService : IAppRegistrationService
         return new AppRegistrationResult
         {
             ClientId = app.AppId!,
-            ClientSecret = secret.SecretText!,
+            CertificateThumbprint = thumbprint,
             AppObjectId = app.Id!,
             TenantId = resolvedTenantId,
-            SecretExpiry = secret.EndDateTime ?? DateTimeOffset.UtcNow.AddYears(2)
+            CertificateExpiry = certExpiry
         };
     }
 

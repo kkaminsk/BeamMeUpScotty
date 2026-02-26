@@ -4,9 +4,13 @@ namespace BeamMeUpScotty.Presentation;
 
 public sealed partial class MainPage : Page
 {
+    public MainModel ViewModel { get; }
+
     public MainPage()
     {
+        ViewModel = App.Services.GetRequiredService<MainModel>();
         this.InitializeComponent();
+        this.DataContext = ViewModel;
     }
 
     private void CopyToClipboard_Click(object sender, RoutedEventArgs e)

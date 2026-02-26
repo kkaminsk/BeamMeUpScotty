@@ -1,43 +1,50 @@
-using BeamMeUpScotty.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Identity.Client;
 
 namespace BeamMeUpScotty.Presentation;
 
-public partial record SetupModel
+#pragma warning disable MVVMTK0045
+
+public partial class SetupModel : ObservableObject
 {
     private readonly IAppRegistrationService _appRegService;
     private readonly ICredentialStore _credentialStore;
-    private readonly INavigator _navigator;
+    private readonly INavigationService _navigationService;
     private readonly IOptions<AppConfig> _config;
+    private readonly ILogger<SetupModel> _logger;
 
     public SetupModel(
         IAppRegistrationService appRegService,
         ICredentialStore credentialStore,
-        INavigator navigator,
-        IOptions<AppConfig> config)
+        INavigationService navigationService,
+        IOptions<AppConfig> config,
+        ILogger<SetupModel> logger)
     {
         _appRegService = appRegService;
         _credentialStore = credentialStore;
-        _navigator = navigator;
+        _navigationService = navigationService;
         _config = config;
+        _logger = logger;
     }
 
-    public IState<string> TenantId => State<string>.Value(this, () => string.Empty);
-    public IState<string> StatusMessage => State<string>.Value(this, () => "Ready");
-    public IState<bool> IsWorking => State<bool>.Value(this, () => false);
+    [ObservableProperty] private string _tenantId = string.Empty;
+    [ObservableProperty] private string _statusMessage = "Ready";
+    [ObservableProperty] private bool _isWorking;
 
-    public async ValueTask SignInAndConfigure(CancellationToken ct)
+    [RelayCommand]
+    private async Task SignInAndConfigureAsync()
     {
-        await IsWorking.UpdateAsync(_ => true, ct);
-        await StatusMessage.UpdateAsync(_ => "Signing in...", ct);
+        IsWorking = true;
+        StatusMessage = "Signing in...";
+        _logger.LogInformation("Starting sign-in and configuration");
 
         try
         {
             var bootstrapClientId = _config.Value?.BootstrapClientId ?? "YOUR-BOOTSTRAP-CLIENT-ID";
-            var tenantId = await TenantId;
-            var authority = string.IsNullOrWhiteSpace(tenantId)
+            var authority = string.IsNullOrWhiteSpace(TenantId)
                 ? "https://login.microsoftonline.com/common"
-                : $"https://login.microsoftonline.com/{tenantId}";
+                : $"https://login.microsoftonline.com/{TenantId}";
 
             var pca = PublicClientApplicationBuilder
                 .Create(bootstrapClientId)
@@ -46,40 +53,49 @@ public partial record SetupModel
                 .Build();
 
             var authResult = await pca
-                .AcquireTokenInteractive(new[] { "https://graph.microsoft.com/Application.ReadWrite.All", "https://graph.microsoft.com/AppRoleAssignment.ReadWrite.All" })
+                .AcquireTokenInteractive(new[] {
+                    "https://graph.microsoft.com/Application.ReadWrite.All",
+                    "https://graph.microsoft.com/AppRoleAssignment.ReadWrite.All"
+                })
                 .WithPrompt(Prompt.SelectAccount)
-                .ExecuteAsync(ct);
+                .ExecuteAsync();
 
-            await StatusMessage.UpdateAsync(_ => "Creating app registration...", ct);
+            StatusMessage = "Creating app registration with certificate...";
+            _logger.LogInformation("Creating app registration");
 
             var result = await _appRegService.CreateAppRegistrationAsync(
-                authResult.AccessToken, tenantId, ct);
+                authResult.AccessToken, TenantId);
 
-            var credentials = new Models.StoredCredentials(
+            var credentials = new StoredCredentials(
                 TenantId: result.TenantId,
                 ClientId: result.ClientId,
-                ClientSecret: result.ClientSecret,
+                CertificateThumbprint: result.CertificateThumbprint,
                 AppObjectId: result.AppObjectId,
                 ConfiguredBy: authResult.Account?.Username ?? "unknown",
                 ConfiguredAt: DateTimeOffset.UtcNow,
-                SecretExpiry: result.SecretExpiry);
+                CertificateExpiry: result.CertificateExpiry);
 
             _credentialStore.Save(credentials);
 
-            await StatusMessage.UpdateAsync(_ => "Setup complete!", ct);
-            await _navigator.NavigateViewModelAsync<MainModel>(this, qualifier: Qualifiers.ClearBackStack, cancellation: ct);
+            StatusMessage = "Setup complete!";
+            _logger.LogInformation("Setup complete for tenant {TenantId}", result.TenantId);
+
+            _navigationService.NavigateTo<MainModel>();
+            _navigationService.ClearBackStack();
         }
         catch (MsalClientException ex) when (ex.ErrorCode == "authentication_canceled")
         {
-            await StatusMessage.UpdateAsync(_ => "Sign-in was cancelled. Click Sign In to try again.", ct);
+            StatusMessage = "Sign-in was cancelled. Click Sign In to try again.";
+            _logger.LogWarning("Sign-in cancelled");
         }
         catch (Exception ex)
         {
-            await StatusMessage.UpdateAsync(_ => $"Error: {ex.Message}", ct);
+            StatusMessage = $"Error: {ex.Message}";
+            _logger.LogError(ex, "Setup error");
         }
         finally
         {
-            await IsWorking.UpdateAsync(_ => false, ct);
+            IsWorking = false;
         }
     }
 }

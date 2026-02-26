@@ -1,14 +1,13 @@
 <Page x:Class="BeamMeUpScotty.Presentation.UploadProgressPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:utu="using:Uno.Toolkit.UI"
       NavigationCacheMode="Disabled">
 
   <ScrollViewer>
     <StackPanel Spacing="16" Padding="24" MaxWidth="600" HorizontalAlignment="Center">
 
       <TextBlock Text="Upload Status"
-                 Style="{StaticResource HeadlineSmall}" />
+                 FontSize="24" FontWeight="SemiBold" />
 
       <!-- Progress Bar -->
       <ProgressBar IsIndeterminate="True"
@@ -16,26 +15,26 @@
 
       <!-- Status Message -->
       <TextBlock Text="{Binding Status.StatusMessage}"
-                 Style="{StaticResource TitleMedium}"
+                 FontSize="18" FontWeight="SemiBold"
                  TextWrapping="Wrap" />
 
       <!-- Step indicators -->
       <StackPanel Spacing="8">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="&#xE73E;" Foreground="Green" FontSize="16" />
-          <TextBlock Text="Submitting device identity" Style="{StaticResource BodyMedium}" />
+          <TextBlock Text="Submitting device identity" FontSize="14" />
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="{Binding Status.CurrentStep, Converter={StaticResource StepToIcon}, ConverterParameter=Processing}"
                     FontSize="16" />
-          <TextBlock Text="Processing import" Style="{StaticResource BodyMedium}" />
+          <TextBlock Text="Processing import" FontSize="14" />
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="{Binding Status.CurrentStep, Converter={StaticResource StepToIcon}, ConverterParameter=Verifying}"
                     FontSize="16" />
-          <TextBlock Text="Verifying registration" Style="{StaticResource BodyMedium}" />
+          <TextBlock Text="Verifying registration" FontSize="14" />
         </StackPanel>
       </StackPanel>
 
@@ -51,15 +50,15 @@
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="&#xE73E;" Foreground="#155724" FontSize="20" />
           <TextBlock Text="Device successfully registered!" Foreground="#155724"
-                     Style="{StaticResource TitleMedium}" VerticalAlignment="Center" />
+                     FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
         </StackPanel>
       </Border>
 
       <!-- Upload Another -->
       <Button Content="Upload Another Device"
-              Command="{Binding UploadAnotherDevice}"
+              Command="{Binding UploadAnotherDeviceCommand}"
               HorizontalAlignment="Stretch"
-              Style="{StaticResource FilledButtonStyle}"
+              Style="{StaticResource AccentButtonStyle}"
               AutomationProperties.Name="Upload Another Device"
               MinHeight="44"
               Visibility="{Binding IsComplete, Converter={StaticResource TrueToVisible}, FallbackValue=Collapsed}" />

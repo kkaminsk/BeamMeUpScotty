@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: BigHatGroup.BeamMeUpScotty
+PackageVersion: 1.0.0
+PackageLocale: en-US
+Publisher: Big Hat Group
+PublisherUrl: https://github.com/bighatgroup
+PackageName: Beam Me Up, Scotty!
+PackageUrl: https://github.com/bighatgroup/BeamMeUpScotty
+License: MIT
+ShortDescription: Autopilot Hardware Hash Uploader for Windows Intune
+Description: >-
+  A WinUI 3 application that retrieves the Windows Autopilot hardware hash
+  from a device and uploads it directly to Microsoft Intune via the
+  Microsoft Graph API. Supports certificate-based authentication,
+  group tags, and JSON export for offline use.
+Tags:
+  - autopilot
+  - intune
+  - hardware-hash
+  - windows
+  - device-management
+  - microsoft-graph
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

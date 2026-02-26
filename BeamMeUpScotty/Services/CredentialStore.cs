@@ -10,12 +10,27 @@ public sealed class CredentialStore : ICredentialStore
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "BeamMeUpScotty", "credentials.enc");
 
+    private readonly ILogger<CredentialStore> _logger;
+
+    public CredentialStore(ILogger<CredentialStore> logger)
+    {
+        _logger = logger;
+    }
+
     public StoredCredentials? Load()
     {
         if (!File.Exists(StorePath)) return null;
-        var encrypted = File.ReadAllBytes(StorePath);
-        var decrypted = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
-        return JsonSerializer.Deserialize<StoredCredentials>(decrypted);
+        try
+        {
+            var encrypted = File.ReadAllBytes(StorePath);
+            var decrypted = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
+            return JsonSerializer.Deserialize<StoredCredentials>(decrypted);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load credentials");
+            return null;
+        }
     }
 
     public void Save(StoredCredentials credentials)
@@ -24,6 +39,7 @@ public sealed class CredentialStore : ICredentialStore
         var encrypted = ProtectedData.Protect(json, null, DataProtectionScope.CurrentUser);
         Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);
         File.WriteAllBytes(StorePath, encrypted);
+        _logger.LogInformation("Credentials saved");
     }
 
     public bool HasCredentials() => File.Exists(StorePath);
@@ -32,6 +48,6 @@ public sealed class CredentialStore : ICredentialStore
     {
         var creds = Load();
         if (creds is null) return false;
-        return creds.SecretExpiry <= DateTimeOffset.UtcNow.AddDays(warningDays);
+        return creds.CertificateExpiry <= DateTimeOffset.UtcNow.AddDays(warningDays);
     }
 }

@@ -1,21 +1,20 @@
 <Page x:Class="BeamMeUpScotty.Presentation.MainPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:utu="using:Uno.Toolkit.UI"
       NavigationCacheMode="Required">
 
   <ScrollViewer>
     <StackPanel Spacing="16" Padding="24" MaxWidth="700" HorizontalAlignment="Center">
 
       <TextBlock Text="Beam Me Up, Scotty!"
-                 Style="{StaticResource HeadlineSmall}" />
+                 FontSize="24" FontWeight="SemiBold" />
       <TextBlock Text="Autopilot Hardware Hash Uploader"
-                 Style="{StaticResource BodyMedium}"
-                 Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                 FontSize="14"
+                 Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}" />
 
       <!-- Connection status -->
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <TextBlock Text="{Binding TenantName}" Style="{StaticResource BodyMedium}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding TenantName}" FontSize="14" VerticalAlignment="Center" />
         <FontIcon Glyph="&#xE73E;" Foreground="Green"
                   Visibility="{Binding IsConnected, Converter={StaticResource TrueToVisible}, FallbackValue=Collapsed}" />
       </StackPanel>
@@ -28,9 +27,9 @@
 
       <!-- Get Hardware Info -->
       <Button Content="🔍 Get Hardware Info"
-              Command="{Binding GetHardwareInfo}"
+              Command="{Binding GetHardwareInfoCommand}"
               HorizontalAlignment="Stretch"
-              Style="{StaticResource FilledButtonStyle}"
+              Style="{StaticResource AccentButtonStyle}"
               AutomationProperties.Name="Get Hardware Info"
               MinHeight="44" />
 
@@ -38,22 +37,22 @@
                    Visibility="{Binding IsWorking, Converter={StaticResource TrueToVisible}, FallbackValue=Collapsed}" />
 
       <TextBlock Text="{Binding StatusMessage}"
-                 Style="{StaticResource LabelLarge}"
-                 Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+                 FontSize="12" FontWeight="SemiBold"
+                 Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}" />
 
       <!-- Device Info Cards -->
       <StackPanel Spacing="8" Visibility="{Binding DeviceInfo, Converter={StaticResource NullToCollapsed}, FallbackValue=Collapsed}">
 
         <!-- Serial Number -->
-        <Border Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="12" Padding="16">
+        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="16">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Text="Device Serial Number" Style="{StaticResource LabelMedium}" />
-              <TextBlock Text="{Binding DeviceInfo.SerialNumber}" Style="{StaticResource BodyLarge}" IsTextSelectionEnabled="True" />
+              <TextBlock Text="Device Serial Number" FontSize="12" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding DeviceInfo.SerialNumber}" FontSize="14" IsTextSelectionEnabled="True" />
             </StackPanel>
             <Button Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Copy Serial Number"
                     Tag="{Binding DeviceInfo.SerialNumber}" Click="CopyToClipboard_Click">
@@ -63,15 +62,15 @@
         </Border>
 
         <!-- Manufacturer -->
-        <Border Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="12" Padding="16">
+        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="16">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Text="Device Manufacturer" Style="{StaticResource LabelMedium}" />
-              <TextBlock Text="{Binding DeviceInfo.Manufacturer}" Style="{StaticResource BodyLarge}" IsTextSelectionEnabled="True" />
+              <TextBlock Text="Device Manufacturer" FontSize="12" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding DeviceInfo.Manufacturer}" FontSize="14" IsTextSelectionEnabled="True" />
             </StackPanel>
             <Button Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Copy Manufacturer"
                     Tag="{Binding DeviceInfo.Manufacturer}" Click="CopyToClipboard_Click">
@@ -81,15 +80,15 @@
         </Border>
 
         <!-- Model -->
-        <Border Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="12" Padding="16">
+        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="16">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Text="Device Model" Style="{StaticResource LabelMedium}" />
-              <TextBlock Text="{Binding DeviceInfo.Model}" Style="{StaticResource BodyLarge}" IsTextSelectionEnabled="True" />
+              <TextBlock Text="Device Model" FontSize="12" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding DeviceInfo.Model}" FontSize="14" IsTextSelectionEnabled="True" />
             </StackPanel>
             <Button Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Copy Model"
                     Tag="{Binding DeviceInfo.Model}" Click="CopyToClipboard_Click">
@@ -99,15 +98,15 @@
         </Border>
 
         <!-- Product Key ID -->
-        <Border Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="12" Padding="16">
+        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="16">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Text="Product Key ID" Style="{StaticResource LabelMedium}" />
-              <TextBlock Text="{Binding DeviceInfo.ProductKeyID}" Style="{StaticResource BodyLarge}" IsTextSelectionEnabled="True" />
+              <TextBlock Text="Product Key ID" FontSize="12" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding DeviceInfo.ProductKeyID}" FontSize="14" IsTextSelectionEnabled="True" />
             </StackPanel>
             <Button Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Copy Product Key ID"
                     Tag="{Binding DeviceInfo.ProductKeyID}" Click="CopyToClipboard_Click">
@@ -117,15 +116,15 @@
         </Border>
 
         <!-- Hardware Hash -->
-        <Border Background="{ThemeResource SurfaceVariantBrush}" CornerRadius="12" Padding="16">
+        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="12" Padding="16">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Text="Hardware Hash" Style="{StaticResource LabelMedium}" />
-              <TextBlock Text="{Binding DeviceInfo.HardwareHash}" Style="{StaticResource BodyLarge}"
+              <TextBlock Text="Hardware Hash" FontSize="12" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding DeviceInfo.HardwareHash}" FontSize="14"
                          TextTrimming="CharacterEllipsis" MaxLines="1" IsTextSelectionEnabled="True" />
             </StackPanel>
             <Button Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Copy Hardware Hash"
@@ -143,11 +142,19 @@
                AutomationProperties.Name="Group Tag"
                Visibility="{Binding DeviceInfo, Converter={StaticResource NullToCollapsed}, FallbackValue=Collapsed}" />
 
+      <!-- Export JSON Button -->
+      <Button Content="💾 Export JSON"
+              Command="{Binding ExportJsonCommand}"
+              HorizontalAlignment="Stretch"
+              AutomationProperties.Name="Export JSON"
+              MinHeight="44"
+              Visibility="{Binding DeviceInfo, Converter={StaticResource NullToCollapsed}, FallbackValue=Collapsed}" />
+
       <!-- Upload Button -->
       <Button Content="⬆️ Upload to Intune"
-              Command="{Binding UploadToIntune}"
+              Command="{Binding UploadToIntuneCommand}"
               HorizontalAlignment="Stretch"
-              Style="{StaticResource FilledButtonStyle}"
+              Style="{StaticResource AccentButtonStyle}"
               AutomationProperties.Name="Upload to Intune"
               MinHeight="44"
               Visibility="{Binding DeviceInfo, Converter={StaticResource NullToCollapsed}, FallbackValue=Collapsed}" />

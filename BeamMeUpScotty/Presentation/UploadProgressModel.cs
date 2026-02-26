@@ -1,109 +1,120 @@
-using BeamMeUpScotty.Models;
-using BeamMeUpScotty.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace BeamMeUpScotty.Presentation;
 
-public partial record UploadProgressModel
+#pragma warning disable MVVMTK0045
+
+public partial class UploadProgressModel : ObservableObject
 {
     private readonly IGraphService _graphService;
     private readonly IAudioService _audioService;
-    private readonly INavigator _navigator;
+    private readonly INavigationService _navigationService;
+    private readonly ILogger<UploadProgressModel> _logger;
 
     public UploadProgressModel(
         IGraphService graphService,
         IAudioService audioService,
-        INavigator navigator,
-        UploadRequest uploadRequest)
+        INavigationService navigationService,
+        ILogger<UploadProgressModel> logger)
     {
         _graphService = graphService;
         _audioService = audioService;
-        _navigator = navigator;
-
-        _ = StartUploadAsync(uploadRequest);
+        _navigationService = navigationService;
+        _logger = logger;
     }
 
-    public IState<UploadStatus> Status => State<UploadStatus>.Value(this, () => new UploadStatus
+    [ObservableProperty] private UploadStatus _status = new()
     {
         CurrentStep = UploadStep.Submitting,
         StatusMessage = "Preparing upload..."
-    });
+    };
 
-    public IState<bool> IsComplete => State<bool>.Value(this, () => false);
-    public IState<bool> HasError => State<bool>.Value(this, () => false);
+    [ObservableProperty] private bool _isComplete;
+    [ObservableProperty] private bool _hasError;
 
-    private async Task StartUploadAsync(UploadRequest request)
+    public async Task StartUploadAsync(UploadRequest request)
     {
+        _logger.LogInformation("Starting upload for device {Serial}", request.Device.SerialNumber);
+
         try
         {
-            await Status.UpdateAsync(_ => new UploadStatus
+            Status = new UploadStatus
             {
                 CurrentStep = UploadStep.Submitting,
                 StatusMessage = "Submitting device identity..."
-            }, CancellationToken.None);
+            };
 
             string importId;
             try
             {
                 importId = await _graphService.UploadDeviceIdentityAsync(
                     request.Device, request.GroupTag);
+                _logger.LogInformation("Device identity submitted, import ID: {ImportId}", importId);
             }
             catch (Microsoft.Graph.Models.ODataErrors.ODataError ex) when (ex.ResponseStatusCode == 409)
             {
-                await Status.UpdateAsync(_ => new UploadStatus
+                Status = new UploadStatus
                 {
                     CurrentStep = UploadStep.Verified,
                     StatusMessage = "This device is already registered in Autopilot."
-                }, CancellationToken.None);
-                await IsComplete.UpdateAsync(_ => true, CancellationToken.None);
+                };
+                IsComplete = true;
                 _audioService.Play("success");
+                _logger.LogInformation("Device already registered in Autopilot");
                 return;
             }
 
-            // Poll for status
-            for (int i = 0; i < 60; i++)
+            // Poll for status — 20 iterations at 15s = 5 minutes
+            for (int i = 0; i < 20; i++)
             {
-                await Task.Delay(5000);
+                await Task.Delay(15000);
 
                 var status = await _graphService.CheckImportStatusAsync(importId);
-                await Status.UpdateAsync(_ => status, CancellationToken.None);
+                Status = status;
 
                 if (status.IsComplete)
                 {
                     _audioService.Play("success");
-                    await IsComplete.UpdateAsync(_ => true, CancellationToken.None);
+                    IsComplete = true;
+                    _logger.LogInformation("Upload completed successfully");
                     return;
                 }
 
                 if (status.HasError)
                 {
-                    await HasError.UpdateAsync(_ => true, CancellationToken.None);
+                    HasError = true;
+                    _logger.LogError("Upload failed: {Error}", status.ErrorDetail);
                     return;
                 }
             }
 
-            await Status.UpdateAsync(_ => new UploadStatus
+            Status = new UploadStatus
             {
                 CurrentStep = UploadStep.Error,
                 StatusMessage = "Import timed out",
                 ErrorDetail = "The import did not complete within 5 minutes."
-            }, CancellationToken.None);
-            await HasError.UpdateAsync(_ => true, CancellationToken.None);
+            };
+            HasError = true;
+            _logger.LogError("Upload timed out");
         }
         catch (Exception ex)
         {
-            await Status.UpdateAsync(_ => new UploadStatus
+            Status = new UploadStatus
             {
                 CurrentStep = UploadStep.Error,
                 StatusMessage = "Upload failed",
                 ErrorDetail = ex.Message
-            }, CancellationToken.None);
-            await HasError.UpdateAsync(_ => true, CancellationToken.None);
+            };
+            HasError = true;
+            _logger.LogError(ex, "Upload failed");
         }
     }
 
-    public async ValueTask UploadAnotherDevice(CancellationToken ct)
+    [RelayCommand]
+    private void UploadAnotherDevice()
     {
-        await _navigator.NavigateViewModelAsync<MainModel>(this,
-            qualifier: Qualifiers.ClearBackStack, cancellation: ct);
+        _navigationService.NavigateTo<MainModel>();
+        _navigationService.ClearBackStack();
     }
 }

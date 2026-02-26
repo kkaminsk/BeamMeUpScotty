@@ -1,13 +1,13 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace BeamMeUpScotty.Presentation;
 
-public class ShellModel
+public partial class ShellModel : ObservableObject
 {
-    private readonly INavigator _navigator;
+    private readonly INavigationService _navigationService;
 
-    public ShellModel(
-        INavigator navigator)
+    public ShellModel(INavigationService navigationService)
     {
-        _navigator = navigator;
-        // Add code here to initialize or attach event handlers to singleton services
+        _navigationService = navigationService;
     }
 }

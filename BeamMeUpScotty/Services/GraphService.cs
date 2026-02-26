@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using BeamMeUpScotty.Models;
 using Microsoft.Graph;
 using Microsoft.Graph.Models;
@@ -9,13 +10,33 @@ namespace BeamMeUpScotty.Services;
 public sealed class GraphService : IGraphService
 {
     private GraphServiceClient? _client;
+    private readonly ILogger<GraphService> _logger;
+
+    public GraphService(ILogger<GraphService> logger)
+    {
+        _logger = logger;
+    }
 
     public Task InitializeAsync(StoredCredentials credentials)
     {
+        _logger.LogInformation("Initializing Graph client for tenant {TenantId}", credentials.TenantId);
+
+        // Load certificate from CurrentUser store by thumbprint
+        using var store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
+        store.Open(OpenFlags.ReadOnly);
+        var certs = store.Certificates.Find(
+            X509FindType.FindByThumbprint, credentials.CertificateThumbprint, false);
+
+        if (certs.Count == 0)
+            throw new InvalidOperationException(
+                $"Certificate with thumbprint {credentials.CertificateThumbprint} not found in CurrentUser store.");
+
+        var certificate = certs[0];
+
         var confidentialClient = ConfidentialClientApplicationBuilder
             .Create(credentials.ClientId)
             .WithAuthority($"https://login.microsoftonline.com/{credentials.TenantId}")
-            .WithClientSecret(credentials.ClientSecret)
+            .WithCertificate(certificate)
             .Build();
 
         var authProvider = new BaseBearerTokenAuthenticationProvider(
@@ -33,8 +54,9 @@ public sealed class GraphService : IGraphService
             await _client.Organization.GetAsync(cancellationToken: ct);
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Graph connection validation failed");
             return false;
         }
     }
@@ -45,8 +67,7 @@ public sealed class GraphService : IGraphService
 
         if (string.IsNullOrWhiteSpace(device.HardwareHash))
             throw new InvalidOperationException(
-                "No hardware hash available. This device may not support Autopilot registration " +
-                "(e.g., Cloud PCs, VMs, or devices without MDM enrollment).");
+                "No hardware hash available. This device may not support Autopilot registration.");
 
         var identity = new ImportedWindowsAutopilotDeviceIdentity
         {
@@ -55,6 +76,8 @@ public sealed class GraphService : IGraphService
             ProductKey = device.ProductKeyID,
             GroupTag = groupTag ?? string.Empty,
         };
+
+        _logger.LogInformation("Uploading device identity for {Serial}", device.SerialNumber);
 
         var result = await _client.DeviceManagement
             .ImportedWindowsAutopilotDeviceIdentities

@@ -1,140 +1,184 @@
-using BeamMeUpScotty.Models;
-using BeamMeUpScotty.Services;
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage.Pickers;
 
 namespace BeamMeUpScotty.Presentation;
 
-public partial record MainModel
+#pragma warning disable MVVMTK0045
+
+public partial class MainModel : ObservableObject
 {
     private readonly IHardwareHashService _hashService;
     private readonly IAudioService _audioService;
     private readonly IGraphService _graphService;
     private readonly ICredentialStore _credentialStore;
-    private readonly INavigator _navigator;
+    private readonly INavigationService _navigationService;
+    private readonly ILogger<MainModel> _logger;
 
     public MainModel(
         IHardwareHashService hashService,
         IAudioService audioService,
         IGraphService graphService,
         ICredentialStore credentialStore,
-        INavigator navigator)
+        INavigationService navigationService,
+        ILogger<MainModel> logger)
     {
         _hashService = hashService;
         _audioService = audioService;
         _graphService = graphService;
         _credentialStore = credentialStore;
-        _navigator = navigator;
+        _navigationService = navigationService;
+        _logger = logger;
     }
 
-    public IState<DeviceInfo> DeviceInfo => State<DeviceInfo>.Empty(this);
-    public IState<string> StatusMessage => State<string>.Value(this, () => string.Empty);
-    public IState<string> TenantName => State<string>.Value(this, () => string.Empty);
-    public IState<bool> IsConnected => State<bool>.Value(this, () => false);
-    public IState<bool> IsWorking => State<bool>.Value(this, () => false);
-    public IState<string> GroupTag => State<string>.Value(this, () => string.Empty);
-    public IState<string> ExpiryWarning => State<string>.Value(this, () => string.Empty);
+    [ObservableProperty] private DeviceInfo? _deviceInfo;
+    [ObservableProperty] private string _statusMessage = string.Empty;
+    [ObservableProperty] private string _tenantName = string.Empty;
+    [ObservableProperty] private bool _isConnected;
+    [ObservableProperty] private bool _isWorking;
+    [ObservableProperty] private string _groupTag = string.Empty;
+    [ObservableProperty] private string _expiryWarning = string.Empty;
 
-    public async ValueTask GetHardwareInfo(CancellationToken ct)
+    [RelayCommand]
+    private async Task GetHardwareInfoAsync()
     {
-        await IsWorking.UpdateAsync(_ => true, ct);
-        await StatusMessage.UpdateAsync(_ => "Retrieving hardware info...", ct);
+        IsWorking = true;
+        StatusMessage = "Retrieving hardware info...";
         _audioService.Play("retrieve");
+        _logger.LogInformation("Retrieving hardware info");
 
         try
         {
-            var info = await _hashService.GetHardwareHashAsync(ct);
-            await DeviceInfo.UpdateAsync(_ => info, ct);
+            var info = await _hashService.GetHardwareHashAsync();
+            DeviceInfo = info;
 
             if (string.IsNullOrWhiteSpace(info.HardwareHash))
             {
-                await StatusMessage.UpdateAsync(_ =>
-                    "⚠️ Hardware hash unavailable — this device may not support Autopilot " +
-                    "(Cloud PC, VM, or not running as admin). Device info shown for reference only.", ct);
+                StatusMessage = "⚠️ Hardware hash unavailable — this device may not support Autopilot " +
+                    "(Cloud PC, VM, or not running as admin). Device info shown for reference only.";
+                _logger.LogWarning("Hardware hash unavailable");
             }
             else
             {
-                await StatusMessage.UpdateAsync(_ => "Hardware info retrieved successfully.", ct);
+                StatusMessage = "Hardware info retrieved successfully.";
+                _logger.LogInformation("Hardware info retrieved: {Serial}", info.SerialNumber);
             }
         }
         catch (HardwareHashException ex)
         {
-            await StatusMessage.UpdateAsync(_ => $"Error: {ex.Message}", ct);
-            await TenantName.UpdateAsync(_ => string.Empty, ct);
+            StatusMessage = $"Error: {ex.Message}";
+            TenantName = string.Empty;
+            _logger.LogError(ex, "Hardware hash error");
         }
         catch (Exception ex)
         {
-            await StatusMessage.UpdateAsync(_ => $"Unable to retrieve hardware info: {ex.Message}", ct);
-            await TenantName.UpdateAsync(_ => string.Empty, ct);
+            StatusMessage = $"Unable to retrieve hardware info: {ex.Message}";
+            TenantName = string.Empty;
+            _logger.LogError(ex, "Unexpected error retrieving hardware info");
         }
         finally
         {
-            await IsWorking.UpdateAsync(_ => false, ct);
+            IsWorking = false;
         }
     }
 
-    public async ValueTask UploadToIntune(CancellationToken ct)
+    [RelayCommand]
+    private async Task UploadToIntuneAsync()
     {
         try
         {
-            var device = await DeviceInfo;
-            if (device is null) return;
+            if (DeviceInfo is null) return;
 
-            if (string.IsNullOrWhiteSpace(device.HardwareHash))
+            if (string.IsNullOrWhiteSpace(DeviceInfo.HardwareHash))
             {
-                await StatusMessage.UpdateAsync(_ =>
-                    "❌ Cannot upload — no hardware hash available on this device.", ct);
+                StatusMessage = "❌ Cannot upload — no hardware hash available on this device.";
                 return;
             }
 
-            // Connect to Graph
-            await TenantName.UpdateAsync(_ => "Connecting...", ct);
-            await StatusMessage.UpdateAsync(_ => "Connecting to Microsoft Graph...", ct);
+            TenantName = "Connecting...";
+            StatusMessage = "Connecting to Microsoft Graph...";
+            _logger.LogInformation("Connecting to Microsoft Graph");
 
             var creds = _credentialStore.Load();
             if (creds is null)
             {
-                await StatusMessage.UpdateAsync(_ =>
-                    "❌ No credentials configured. Please run setup first.", ct);
-                await TenantName.UpdateAsync(_ => string.Empty, ct);
+                StatusMessage = "❌ No credentials configured. Please run setup first.";
+                TenantName = string.Empty;
                 return;
             }
 
             if (_credentialStore.IsExpiringSoon())
             {
-                var days = (creds.SecretExpiry - DateTimeOffset.UtcNow).Days;
-                await ExpiryWarning.UpdateAsync(_ => days <= 0
+                var days = (creds.CertificateExpiry - DateTimeOffset.UtcNow).Days;
+                ExpiryWarning = days <= 0
                     ? "Your app credentials have expired. Please re-run setup."
-                    : $"Your app credentials expire in {days} days. Please re-run setup to renew.",
-                    ct);
+                    : $"Your app credentials expire in {days} days. Please re-run setup to renew.";
             }
 
             await _graphService.InitializeAsync(creds);
-            var valid = await _graphService.ValidateConnectionAsync(ct);
-            await IsConnected.UpdateAsync(_ => valid, ct);
+            var valid = await _graphService.ValidateConnectionAsync();
+            IsConnected = valid;
 
             if (valid)
             {
-                var name = await _graphService.GetTenantDisplayNameAsync(ct);
-                await TenantName.UpdateAsync(_ => name ?? "Connected", ct);
+                var name = await _graphService.GetTenantDisplayNameAsync();
+                TenantName = name ?? "Connected";
             }
             else
             {
-                await TenantName.UpdateAsync(_ => "Connection failed", ct);
-                await StatusMessage.UpdateAsync(_ =>
-                    "❌ Cannot upload — failed to connect to Microsoft Graph.", ct);
+                TenantName = "Connection failed";
+                StatusMessage = "❌ Cannot upload — failed to connect to Microsoft Graph.";
                 return;
             }
 
             _audioService.Play("upload");
-            var groupTag = await GroupTag;
 
-            await _navigator.NavigateViewModelAsync<UploadProgressModel>(this,
-                data: new UploadRequest(device, groupTag),
-                cancellation: ct);
+            _navigationService.NavigateTo<UploadProgressModel>(
+                new UploadRequest(DeviceInfo, GroupTag));
         }
         catch (Exception ex)
         {
-            await StatusMessage.UpdateAsync(_ => $"❌ Upload error: {ex.Message}", ct);
+            StatusMessage = $"❌ Upload error: {ex.Message}";
+            _logger.LogError(ex, "Upload error");
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportJsonAsync()
+    {
+        if (DeviceInfo is null) return;
+
+        try
+        {
+            var picker = new FileSavePicker();
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(
+                ((App)Application.Current).GetMainWindow());
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+
+            picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+            picker.SuggestedFileName = $"AutopilotHash_{DeviceInfo.SerialNumber}";
+            picker.FileTypeChoices.Add("JSON", new List<string> { ".json" });
+
+            var file = await picker.PickSaveFileAsync();
+            if (file is null) return;
+
+            var export = new
+            {
+                DeviceInfo,
+                GroupTag,
+                ExportedAt = DateTimeOffset.UtcNow
+            };
+            var json = JsonSerializer.Serialize(export, new JsonSerializerOptions { WriteIndented = true });
+            await Windows.Storage.FileIO.WriteTextAsync(file, json);
+            StatusMessage = $"Exported to {file.Path}";
+            _logger.LogInformation("Exported device info to {Path}", file.Path);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Export failed: {ex.Message}";
+            _logger.LogError(ex, "JSON export failed");
         }
     }
 

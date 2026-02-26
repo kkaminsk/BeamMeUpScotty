@@ -1,2 +1,25 @@
-﻿<Project>
+<Project>
+  <!-- 
+    .NET 10 SDK doesn't ship the AppxPackage tooling DLLs that WinAppSDK's MrtCore.PriGen.targets expects.
+    Override all targets that use those tasks for unpackaged builds.
+  -->
+  <Target Name="GetMrtPackagingOutputs" Returns="@(PackagingOutputs)" />
+  <Target Name="CopyLocalFilesOutputGroup" Returns="@(CopyLocalFilesOutputGroupOutput)">
+    <ItemGroup>
+      <CopyLocalFilesOutputGroupOutput Include="@(ReferenceCopyLocalPaths)">
+        <TargetPath>%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(ReferenceCopyLocalPaths.Filename)%(ReferenceCopyLocalPaths.Extension)</TargetPath>
+      </CopyLocalFilesOutputGroupOutput>
+    </ItemGroup>
+  </Target>
+  <Target Name="GetCopyToOutputDirectoryItemsOutputGroup" Returns="@(GetCopyToOutputDirectoryItemsOutputGroupOutput)" />
+  <Target Name="OptionalProjectsOutputGroup" Returns="@(OptionalProjectsOutputGroupOutput)" />
+  <Target Name="ComFilesOutputGroup" Returns="@(ComFilesOutputGroupOutput)" />
+  <Target Name="_GetDefaultResourceLanguage">
+    <PropertyGroup>
+      <DefaultResourceLanguage Condition="'$(DefaultResourceLanguage)' == ''">en-US</DefaultResourceLanguage>
+    </PropertyGroup>
+  </Target>
+  <Target Name="_GetRecursiveProjectArchitecture" />
+  <Target Name="_GetPackageArchitecture" />
+  <Target Name="_ValidateConfiguration" />
 </Project>
